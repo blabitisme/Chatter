@@ -629,10 +629,28 @@ function loadH2C() {
     s.onload = res; s.onerror = rej; document.head.append(s);
   });
 }
+/* primary capture: Safari's own renderer via SVG foreignObject (same fonts, tails and spacing as on screen) */
+async function viaForeign(ph, H0, k) {
+  try {
+    const cl = ph.cloneNode(true);
+    cl.style.transform = 'none'; cl.style.height = H0 + 'px';
+    cl.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+    const css = [...document.querySelectorAll('style')].map(t => t.textContent).join('\n');
+    const W = Math.round(393 * k), Hh = Math.round(H0 * k);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Hh + '" viewBox="0 0 393 ' + H0 + '"><foreignObject x="0" y="0" width="393" height="' + H0 + '"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:393px;height:' + H0 + 'px;overflow:hidden"><style><![CDATA[' + css + ']]></style>' + new XMLSerializer().serializeToString(cl) + '</div></foreignObject></svg>';
+    const im = new Image();
+    await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
+    g.drawImage(im, 0, 0, W, Hh);
+    await new Promise(r => setTimeout(r, 150));
+    g.clearRect(0, 0, W, Hh); g.drawImage(im, 0, 0, W, Hh);
+    g.getImageData(0, 0, 1, 1);
+    return c;
+  } catch (e) { return null; }
+}
 async function capture(full) {
   if (ui.screen !== 'chat' || !S) { toast('open a chat first'); return; }
   toast(full ? 'creating image of the whole chat…' : 'saving the visible part…');
-  try { await loadH2C(); } catch (e) { toast('internet is needed once to load the image module'); return; }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   closeMenu(); closePlus();
   const ph = $('#phone'), wr = $('#wrap'), sc0 = $('#scroll');
@@ -643,13 +661,14 @@ async function capture(full) {
   ph.style.transform = 'none'; ph.style.height = H0 + 'px'; wr.style.width = '393px'; wr.style.height = H0 + 'px';
   await new Promise(r => setTimeout(r, 80));
   const k = Math.min(3, Math.sqrt(16e6 / (393 * H0)));
-  const tailURL = c => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 14"><path fill="' + c + '" d="M13.6 2.7C13 5.5 13.2 8 14.4 10.4C14.9 11.4 15.5 12 15.5 12.6C15.4 13.1 14.9 13.3 14.4 13.1C10.8 11.9 6 9.5 2.3 6L2 1Z"/></svg>') + '")';
-  let cv = null;
-  try {
+  const tailURL = col => { const c = document.createElement('canvas'); c.width = 104; c.height = 56; const g = c.getContext('2d'); g.scale(4, 4); g.fillStyle = col; g.fill(new Path2D('M13.6 2.7C13 5.5 13.2 8 14.4 10.4C14.9 11.4 15.5 12 15.5 12.6C15.4 13.1 14.9 13.3 14.4 13.1C10.8 11.9 6 9.5 2.3 6L2 1Z')); return 'url(' + c.toDataURL('image/png') + ')'; };
+  let cv = await viaForeign(ph, H0, k);
+  if (!cv) try {
+    await loadH2C();
     cv = await html2canvas(ph, {scale:k, backgroundColor:null, useCORS:true, logging:false, width:393, height:H0, windowWidth:393, windowHeight:H0,
       onclone: doc => {
         const p = doc.getElementById('phone'), st = doc.createElement('style');
-        st.textContent = '.bub.tail::after{-webkit-mask:none!important;mask:none!important}.me .bub.tail::after{background:' + tailURL(sent) + ' center/100% 100% no-repeat!important}.them .bub.tail::after{background:' + tailURL(recv) + ' center/100% 100% no-repeat!important}.glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
+        st.textContent = '#phone,#phone *{letter-spacing:normal!important}.bub.tail::after{-webkit-mask:none!important;mask:none!important}.me .bub.tail::after{background:' + tailURL(sent) + ' center/100% 100% no-repeat!important}.them .bub.tail::after{background:' + tailURL(recv) + ' center/100% 100% no-repeat!important}.glass{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
         doc.head.append(st); doc.body.replaceChildren(p);
         p.style.transform = 'none';
         doc.documentElement.style.cssText = doc.body.style.cssText = 'margin:0;padding:0;overflow:visible;background:none;width:393px;height:' + H0 + 'px';
