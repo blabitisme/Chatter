@@ -20,7 +20,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 #stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 8px;overflow:hidden;overflow:clip}
-#homebar{position:absolute;left:127px;top:839px;width:139px;height:5px;border-radius:3px;background:#000;z-index:30;pointer-events:none}
+#homebar{position:absolute;left:127px;bottom:8px;width:139px;height:5px;border-radius:3px;background:#000;z-index:30;pointer-events:none}
 #wrap{position:relative;flex:none;overflow:hidden;box-shadow:0 12px 44px rgba(20,24,40,.28);border-radius:2px}
 #bar{flex:none;display:flex;gap:8px;overflow-x:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(250,250,252,.92);border-top:1px solid rgba(0,0,0,.08);scrollbar-width:none}
 #bar::-webkit-scrollbar{display:none}
@@ -630,7 +630,9 @@ function renderBar() {
 }
 
 /* ---------- fit ---------- */
+let capturing = false;
 function fit() {
+  if (capturing) return;
   const st = $('#stage'), cs = getComputedStyle(st);
   const w = st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const h = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -671,7 +673,7 @@ function loadH2C() {
 const radOf = (el, w, h) => { const v = getComputedStyle(el).borderTopLeftRadius, n = parseFloat(v) || 0; return Math.min(v.endsWith('%') ? Math.min(w, h) * n / 100 : n, w / 2, h / 2); };
 const rrS = (x, y, w, h, r) => { r = Math.max(0, Math.min(r, w / 2, h / 2)); return 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w) + ' ' + (y + r) + 'V' + (y + h - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w - r) + ' ' + (y + h) + 'H' + (x + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x + ' ' + (y + h - r) + 'V' + (y + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + r) + ' ' + y + 'Z'; };
 function glassOverlay(el) {
-  const cs = getComputedStyle(el), r = el.getBoundingClientRect(), w = r.width, h = r.height;
+  const cs = getComputedStyle(el), w = el.offsetWidth, h = el.offsetHeight;
   if (!w || !h || !cs.boxShadow || cs.boxShadow === 'none') return null;
   const parts = []; let d = 0, cur = '';
   for (const ch of cs.boxShadow) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { parts.push(cur); cur = ''; } else cur += ch; }
@@ -710,8 +712,10 @@ async function viaForeign(ph, H0, k) {
     });
     const lm = ph.querySelector('#msgs'), cm = cl.querySelector('#msgs');
     if (lm && cm) {
-      const mr = lm.getBoundingClientRect(), MW = Math.ceil(mr.width), MH = Math.ceil(mr.height);
-      const holes = [...ph.querySelectorAll('#nav .glass, #comp .glass')].map(e => { const r = e.getBoundingClientRect(); return rrS(r.left - mr.left - .5, r.top - mr.top - .5, r.width + 1, r.height + 1, radOf(e, r.width, r.height) + .5); }).join('');
+      const pr = ph.getBoundingClientRect(), s = (pr.width / ph.offsetWidth) || 1;
+      const mr = lm.getBoundingClientRect(), MW = Math.ceil(mr.width / s), PB = 24, MH = Math.ceil(mr.height / s) + PB;
+      cm.style.paddingBottom = PB + 'px';
+      const holes = [...ph.querySelectorAll('#nav .glass, #comp .glass')].map(e => { const r = e.getBoundingClientRect(), rw = r.width / s, rh = r.height / s; return rrS((r.left - mr.left) / s - .5, (r.top - mr.top) / s - .5, rw + 1, rh + 1, radOf(e, rw, rh) + .5); }).join('');
       const mk = '<svg xmlns="http://www.w3.org/2000/svg" width="' + MW + '" height="' + MH + '"><path fill-rule="evenodd" d="M0 0H' + MW + 'V' + MH + 'H0Z' + holes + '"/></svg>';
       const u = "url('data:image/svg+xml," + encodeURIComponent(mk) + "')";
       cm.setAttribute('style', (cm.getAttribute('style') || '') + ';-webkit-mask-image:' + u + ';mask-image:' + u + ';-webkit-mask-size:' + MW + 'px ' + MH + 'px;mask-size:' + MW + 'px ' + MH + 'px;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat');
@@ -733,6 +737,7 @@ async function viaForeign(ph, H0, k) {
 async function capture(full) {
   if (ui.screen !== 'chat' || !S) { toast('open a chat first'); return; }
   toast(full ? 'creating image of the whole chat…' : 'saving the visible part…');
+  capturing = true;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   closeMenu(); closePlus();
   const ph = $('#phone'), wr = $('#wrap'), sc0 = $('#scroll');
@@ -757,7 +762,7 @@ async function capture(full) {
       }});
   } catch (e) { cv = null; }
   ph.classList.remove('cap'); sc0.style.overflow = ''; $('#msgs').style.transform = ''; ph.style.transform = prev.t; ph.style.height = prev.h; wr.style.width = prev.w; wr.style.height = prev.hh;
-  fit(); sc0.scrollTop = st0;
+  capturing = false; fit(); sc0.scrollTop = st0;
   if (!cv) { toast('could not create image'); return; }
   cv.toBlob(async b => {
     if (!b) { toast('image is too large'); return; }
