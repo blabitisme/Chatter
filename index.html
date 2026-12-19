@@ -62,12 +62,12 @@ body.shot #exitShot{display:block}
 .net{font-size:14px;line-height:14px;font-weight:600;letter-spacing:-.2px;white-space:nowrap}
 .batt{position:relative;width:25px;height:13.5px;border-radius:4px;background:rgba(120,120,128,.55);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-right:0}
 .batt .fill{position:absolute;left:0;top:0;bottom:0;background:var(--txt);border-radius:4px 0 0 4px}
-.batt span{position:relative;font-size:11px;line-height:13.5px;font-weight:600;color:#fff;letter-spacing:-.2px;z-index:1}
+.batt span{position:relative;font-size:12px;line-height:13.5px;font-weight:600;color:#fff;letter-spacing:-.2px;z-index:1}
 .th-dark .batt .fill,.th-wall .batt .fill{background:#fff}
 .th-dark .batt span,.th-wall .batt span{color:#000}
 .batt.low .fill{background:#FF3B30}.batt.chg .fill{background:#34C759}
 .batt.low span,.batt.chg span{color:#fff}
-.batt .bolt{position:relative;z-index:1;flex:none;margin:.5px 0 0 .6px}.batt.chg.w3 span{font-size:10px;letter-spacing:-.5px}
+.batt .bolt{position:relative;z-index:1;flex:none;margin:.5px 0 0 .6px}.batt.chg.w3 span{font-size:11px;letter-spacing:-.5px}
 .bcap{width:1.8px;height:4.2px;border-radius:0 1.5px 1.5px 0;background:rgba(120,120,128,.55);margin-left:-6px}
 #nav{position:absolute;left:0;right:0;top:59px;height:100px;z-index:4;pointer-events:none}
 #nav>*{pointer-events:auto}
@@ -639,7 +639,7 @@ async function viaForeign(ph, H0, k) {
     if (lf && cf && cb) { const w = lf.style.width; cb.style.background = 'linear-gradient(90deg,' + getComputedStyle(lf).backgroundColor + ' ' + w + ',rgba(120,120,128,.55) ' + w + ')'; cf.style.display = 'none'; }
     const css = [...document.querySelectorAll('style')].map(t => t.textContent).join('\n');
     const W = Math.round(393 * k), Hh = Math.round(H0 * k);
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Hh + '"><foreignObject x="0" y="0" width="' + W + '" height="' + Hh + '"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:393px;height:' + H0 + 'px;overflow:hidden;transform:scale(' + k + ');transform-origin:0 0"><style><![CDATA[' + css + ']]></style>' + new XMLSerializer().serializeToString(cl) + '</div></foreignObject></svg>';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Hh + '"><foreignObject x="0" y="0" width="' + W + '" height="' + Hh + '"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:393px;height:' + H0 + 'px;overflow:hidden;transform:scale(' + k + ');transform-origin:0 0"><style><![CDATA[' + css + '\n.glass{box-shadow:none!important;border:.5px solid var(--gl,rgba(0,0,0,.13))!important}]]></style>' + new XMLSerializer().serializeToString(cl) + '</div></foreignObject></svg>';
     const im = new Image();
     await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
     const c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
