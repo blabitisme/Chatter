@@ -635,9 +635,11 @@ async function viaForeign(ph, H0, k) {
     const cl = ph.cloneNode(true);
     cl.style.transform = 'none'; cl.style.height = H0 + 'px';
     cl.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+    const lf = ph.querySelector('.batt .fill'), cf = cl.querySelector('.batt .fill'), cb = cl.querySelector('.batt');
+    if (lf && cf && cb) { const w = lf.style.width; cb.style.background = 'linear-gradient(90deg,' + getComputedStyle(lf).backgroundColor + ' ' + w + ',rgba(120,120,128,.55) ' + w + ')'; cf.style.display = 'none'; }
     const css = [...document.querySelectorAll('style')].map(t => t.textContent).join('\n');
     const W = Math.round(393 * k), Hh = Math.round(H0 * k);
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Hh + '" viewBox="0 0 393 ' + H0 + '"><foreignObject x="0" y="0" width="393" height="' + H0 + '"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:393px;height:' + H0 + 'px;overflow:hidden"><style><![CDATA[' + css + ']]></style>' + new XMLSerializer().serializeToString(cl) + '</div></foreignObject></svg>';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Hh + '"><foreignObject x="0" y="0" width="' + W + '" height="' + Hh + '"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:393px;height:' + H0 + 'px;overflow:hidden;transform:scale(' + k + ');transform-origin:0 0"><style><![CDATA[' + css + ']]></style>' + new XMLSerializer().serializeToString(cl) + '</div></foreignObject></svg>';
     const im = new Image();
     await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
     const c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
