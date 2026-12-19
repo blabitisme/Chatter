@@ -19,7 +19,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#d4d7de;font-family:-a
 button{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
-#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 8px}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px 8px;overflow:hidden;overflow:clip}
+#homebar{position:absolute;left:127px;top:839px;width:139px;height:5px;border-radius:3px;background:#000;z-index:30;pointer-events:none}
 #wrap{position:relative;flex:none;overflow:hidden;box-shadow:0 12px 44px rgba(20,24,40,.28);border-radius:2px}
 #bar{flex:none;display:flex;gap:8px;overflow-x:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(250,250,252,.92);border-top:1px solid rgba(0,0,0,.08);scrollbar-width:none}
 #bar::-webkit-scrollbar{display:none}
@@ -33,7 +34,7 @@ body.shot #wrap{box-shadow:none;border-radius:0}
 body.shot #exitShot{display:block}
 
 /* ---------- phone (393 x 852) ---------- */
-#phone{position:absolute;left:0;top:0;width:393px;height:852px;transform-origin:0 0;overflow:hidden;background:var(--bg);color:var(--txt);--fs:17px;--lh:22px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro",system-ui,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+#phone{position:absolute;left:0;top:0;width:393px;height:852px;transform-origin:0 0;overflow:hidden;overflow:clip;background:var(--bg);color:var(--txt);--fs:17px;--lh:22px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro",system-ui,"Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
 #phone [contenteditable="true"],#phone [contenteditable="plaintext-only"]{user-select:text;-webkit-user-select:text}
 .th-light{--spec:.5;--rim:.9;--chev:#aaaaae;--bg:#fff;--txt:#000;--sub:#8a8a8f;--recv:#E9E9EB;--rtx:#000;--glass:rgba(255,255,255,.74);--gb:rgba(0,0,0,.07);--gs:0 4px 16px rgba(0,0,0,.09);--ic:#000;--badge:#000;--badget:#fff;--fade:255,255,255;--menu:rgba(250,250,252,.92);--ph:#b2b2b7;--rxb:#fff;--rxg:#E9E9EB;--rxi:#3c3c43;--div:rgba(60,60,67,.16);--ncard:rgba(246,246,248,.88);--lhead:#f8f8f8;--lsep:#d4d4d8;--lline:#c8c8cc}
 .th-dark{--gl:rgba(255,255,255,.10);--gd:rgba(0,0,0,.45);--spec:.1;--rim:.3;--chev:rgba(235,235,245,.45);--bg:#000;--txt:#fff;--sub:#9a9aa0;--recv:#262628;--rtx:#fff;--glass:rgba(58,58,62,.62);--gb:rgba(255,255,255,.1);--gs:0 4px 16px rgba(0,0,0,.4);--ic:#fff;--badge:#fff;--badget:#000;--fade:0,0,0;--menu:rgba(40,40,44,.94);--ph:#6c6c72;--rxb:#000;--rxg:#3a3a3c;--rxi:#fff;--div:rgba(255,255,255,.16);--ncard:rgba(44,44,48,.88);--lhead:#1c1c1e;--lsep:#2c2c2e;--lline:#38383a}
@@ -272,6 +273,7 @@ body.shot.inchat #capBtn,body.shot.inchat #capAll{display:flex}
     <div id="listScreen"><div id="lhead"></div><div id="llist"></div></div>
     <div id="status"></div>
     <div id="notif" role="status"></div>
+    <div id="homebar"></div>
     <div id="splash"><div class="si"><svg width="58" height="54" viewBox="0 0 58 54" aria-hidden="true"><path d="M29 3C14.100 3 2 12.300 2 23.800c0 6 3.300 11.400 8.700 15.200-.5 3.100-2.100 5.900-4.300 8 4.700 0 8.500-1.900 11.100-4 3.400 1.100 7.100 1.700 11.500 1.700 14.900 0 27-9.300 27-20.900S43.900 3 29 3z" fill="#fff"/><circle cx="19" cy="24" r="3" fill="#0a63e8"/><circle cx="29" cy="24" r="3" fill="#0a63e8"/><circle cx="39" cy="24" r="3" fill="#0a63e8"/></svg></div><div class="sn">Chatter</div></div>
   </div></div></div>
   <div id="bar"></div>
@@ -315,14 +317,22 @@ try {
   if (r) { const o = JSON.parse(r); store = Object.assign(store, o); store.sys = Object.assign({}, store.sys, o.sys || {}); }
 } catch (e) {}
 const G = store.sys;
+const SHARED = ['label', 'theme', 'wall', 'wallImg', 'sent', 'fs', 'bold'];
+const pickShared = c => { const o = {}; SHARED.forEach(k => { o[k] = c[k]; }); return o; };
+if (!store.shared) {
+  const base = blankChat(''); let best = null, top = -1;
+  Object.values(store.chats).forEach(c => { const n = SHARED.filter(k => c[k] !== base[k]).length; if (n > top) { top = n; best = c; } });
+  if (best) store.shared = pickShared(best);
+}
+if (store.shared) Object.values(store.chats).forEach(c => Object.assign(c, store.shared));
 Object.values(store.chats).forEach(c => { if (c.meName === 'guy' || c.meName === 'saya') c.meName = 'Me'; });
 if (!G.net) G.net = (G.wifi === false) ? 'none' : 'wifi';
 const NETLBL = {'5g':'5G', '5gp':'5G+', '5guc':'5G UC', '4g':'4G', 'lte':'LTE'};
 const ui = {sender:'me', shot:false, screen:'list'};
 let S = null;
 function blankChat(name) {
-  return {name:name || 'Contact', ini:((name || 'K')[0] || 'K').toUpperCase(), avc:'#8E9BB5', av:'', avOrig:'', unread:'', dot:false, lastTime:'', meName:'Me',
-    service:'imessage', label:true, theme:'light', wall:'sea', wallImg:'', sent:'#5CAEF6', fs:17, bold:false, typing:false, items:[]};
+  return Object.assign({name:name || 'Contact', ini:((name || 'K')[0] || 'K').toUpperCase(), avc:'#8E9BB5', av:'', avOrig:'', unread:'', dot:false, lastTime:'', meName:'Me',
+    service:'imessage', label:true, theme:'light', wall:'sea', wallImg:'', sent:'#5CAEF6', fs:17, bold:false, typing:false, items:[]}, store.shared || {});
 }
 function fromPreset(p) {
   const c = blankChat(p.name);
@@ -335,6 +345,7 @@ function idbSet(v) { return idb().then(d => new Promise((res, rej) => { const t 
 function idbGet() { return idb().then(d => new Promise(res => { const q = d.transaction('kv').objectStore('kv').get('store'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); })); }
 let saveT = 0;
 function save() {
+  if (S) store.shared = pickShared(S);
   clearTimeout(saveT);
   saveT = setTimeout(() => {
     store.savedAt = Date.now(); const js = JSON.stringify(store); let ok = true;
@@ -345,7 +356,7 @@ function save() {
 function newId() { return 'c' + Date.now().toString(36) + Math.floor(Math.random() * 99); }
 function openChat(id) {
   if (!store.chats[id]) return;
-  store.cur = id; S = store.chats[id]; ui.screen = 'chat'; closeMenu(); closePlus();
+  store.cur = id; S = store.chats[id]; Object.assign(S, store.shared || {}); ui.screen = 'chat'; closeMenu(); closePlus();
   renderAll(); toBottom(); save();
 }
 function goList() {
@@ -407,13 +418,14 @@ const BIG = /^(?:\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictograph
 function renderAll() { applyTheme(); renderStatus(); if (ui.screen === 'list') renderList(); else { renderNav(); renderMsgs(); } renderNotif(); renderBar(); }
 function applyTheme() {
   const p = $('#phone');
-  if (ui.screen === 'list' || !S) { p.className = 'sc-list th-' + (G.dark ? 'dark' : 'light'); return; }
+  if (ui.screen === 'list' || !S) { p.className = 'sc-list th-' + (G.dark ? 'dark' : 'light'); setHB(); return; }
   p.className = 'sc-chat th-' + S.theme + (S.bold ? ' bold' : '');
   p.style.setProperty('--sent', S.service === 'sms' ? '#34C759' : S.sent);
   p.style.setProperty('--fs', S.fs + 'px');
   p.style.setProperty('--lh', Math.round(S.fs * 1.29) + 'px');
   toneWall();
   p.style.setProperty('--wallbg', S.wallImg ? 'url(' + S.wallImg + ')' : (WALLS[S.wall] || WALLS.sea));
+  setHB();
 }
 const lum = (r, g, b) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 function gradLum(str) {
@@ -427,9 +439,19 @@ function gradLum(str) {
     return lum(...a.c.map((v, k) => v + (b.c[k] - v) * t));
   };
   const avg = (y0, y1) => { let q = 0, n = 0; for (let y = y0; y <= y1; y += .02) { q += at(y); n++; } return q / n; };
-  return {top:avg(0, .28), all:avg(0, 1)};
+  return {top:avg(0, .28), all:avg(0, 1), bot:avg(.9, 1)};
 }
-function setTone(t) { const p = $('#phone'); p.classList.toggle('wl-top', !!(t && t.top > .55)); p.classList.toggle('wl-all', !!(t && t.all > .55)); }
+let toneBot = null;
+function setHB() {
+  const hb = $('#homebar'); if (!hb) return;
+  let black;
+  if (ui.screen === 'list' || !S) black = !G.dark;
+  else if (S.theme === 'dark') black = false;
+  else if (S.theme === 'wall') black = toneBot != null && toneBot > .5;
+  else black = true;
+  hb.style.background = black ? '#000' : '#fff';
+}
+function setTone(t) { toneBot = t && t.bot != null ? t.bot : null; setHB(); const p = $('#phone'); p.classList.toggle('wl-top', !!(t && t.top > .55)); p.classList.toggle('wl-all', !!(t && t.all > .55)); }
 const toneCache = {};
 function toneWall() {
   if (S.theme !== 'wall') { setTone(null); return; }
@@ -442,9 +464,9 @@ function toneWall() {
     const W = 40, Hh = 86, c = document.createElement('canvas'); c.width = W; c.height = Hh;
     const x = c.getContext('2d'), sc = Math.max(W / im.width, Hh / im.height);
     x.drawImage(im, (W - im.width * sc) / 2, (Hh - im.height * sc) / 2, im.width * sc, im.height * sc);
-    const d = x.getImageData(0, 0, W, Hh).data; let a = 0, t = 0, tn = 0;
-    for (let i = 0; i < W * Hh; i++) { const l = lum(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); a += l; if (i < W * Hh * .28) { t += l; tn++; } }
-    toneCache[k] = {top:t / tn, all:a / (W * Hh)};
+    const d = x.getImageData(0, 0, W, Hh).data; let a = 0, t = 0, tn = 0, bt = 0, bn = 0;
+    for (let i = 0; i < W * Hh; i++) { const l = lum(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); a += l; if (i < W * Hh * .28) { t += l; tn++; } if (i >= W * Hh * .9) { bt += l; bn++; } }
+    toneCache[k] = {top:t / tn, all:a / (W * Hh), bot:bt / bn};
     if (ui.screen === 'chat' && S && S.wallImg && S.wallImg.length + S.wallImg.slice(-40) === k) setTone(toneCache[k]);
   };
   im.src = S.wallImg;
@@ -618,6 +640,18 @@ function fit() {
   $('#phone').style.transform = 'scale(' + sc + ')';
 }
 window.addEventListener('resize', fit);
+/* keyboard fix: after typing/cancelling, iOS can leave the page or phone scrolled (status bar cut, gap at bottom) */
+function typing() { const a = document.activeElement; return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName)); }
+function unshift() {
+  if (typing()) return;
+  window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+  ['#phone', '#wrap', '#stage', '#app'].forEach(q => { const e = $(q); if (e) { e.scrollTop = 0; e.scrollLeft = 0; } });
+  fit();
+}
+document.addEventListener('focusout', () => { let n = 0; (function loop() { unshift(); if (++n < 24) setTimeout(loop, 80); })(); });
+['#phone', '#wrap', '#stage', '#app'].forEach(q => { const e = $(q); if (e) e.addEventListener('scroll', () => { if (e.scrollTop || e.scrollLeft) { e.scrollTop = 0; e.scrollLeft = 0; } }, {passive:true}); });
+if (window.visualViewport) { visualViewport.addEventListener('resize', unshift); visualViewport.addEventListener('scroll', unshift); }
+window.addEventListener('orientationchange', () => setTimeout(unshift, 300));
 function setShot(on) {
   ui.shot = on; document.body.classList.toggle('shot', on); closeSheet(); closeMenu(); closePlus();
   fit(); setTimeout(fit, 60);
@@ -634,6 +668,28 @@ function loadH2C() {
     s.onload = res; s.onerror = rej; document.head.append(s);
   });
 }
+const radOf = (el, w, h) => { const v = getComputedStyle(el).borderTopLeftRadius, n = parseFloat(v) || 0; return Math.min(v.endsWith('%') ? Math.min(w, h) * n / 100 : n, w / 2, h / 2); };
+const rrS = (x, y, w, h, r) => { r = Math.max(0, Math.min(r, w / 2, h / 2)); return 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w) + ' ' + (y + r) + 'V' + (y + h - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w - r) + ' ' + (y + h) + 'H' + (x + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x + ' ' + (y + h - r) + 'V' + (y + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + r) + ' ' + y + 'Z'; };
+function glassOverlay(el) {
+  const cs = getComputedStyle(el), r = el.getBoundingClientRect(), w = r.width, h = r.height;
+  if (!w || !h || !cs.boxShadow || cs.boxShadow === 'none') return null;
+  const parts = []; let d = 0, cur = '';
+  for (const ch of cs.boxShadow) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { parts.push(cur); cur = ''; } else cur += ch; }
+  parts.push(cur);
+  const sh = parts.map(q => { const col = q.match(/rgba?\([^)]*\)/), nums = (q.replace(/rgba?\([^)]*\)/, '').match(/-?[\d.]+(?=px)/g) || []).map(Number); return col && nums.length >= 2 ? {col:col[0], inset:/inset/.test(q), x:nums[0], y:nums[1], b:nums[2] || 0, s:nums[3] || 0} : null; }).filter(Boolean);
+  if (!sh.length) return null;
+  const rad = radOf(el, w, h), K = 3, FAR = 4000, outer = sh.filter(q => !q.inset), inner = sh.filter(q => q.inset);
+  const m = Math.ceil(Math.max(0, ...outer.map(q => q.b + Math.max(Math.abs(q.x), Math.abs(q.y)) + Math.max(q.s, 0)))) + 2;
+  const c = document.createElement('canvas'); c.width = Math.ceil((w + 2 * m) * K); c.height = Math.ceil((h + 2 * m) * K);
+  const g = c.getContext('2d'); g.scale(K, K); g.translate(m, m);
+  const rp = (x, y, ww, hh, rr) => { rr = Math.max(0, Math.min(rr, ww / 2, hh / 2)); g.moveTo(x + rr, y); g.arcTo(x + ww, y, x + ww, y + hh, rr); g.arcTo(x + ww, y + hh, x, y + hh, rr); g.arcTo(x, y + hh, x, y, rr); g.arcTo(x, y, x + ww, y, rr); g.closePath(); };
+  outer.slice().reverse().forEach(q => { g.save(); g.shadowColor = q.col; g.shadowBlur = q.b * K; g.shadowOffsetX = (q.x + FAR) * K; g.shadowOffsetY = q.y * K; g.fillStyle = '#000'; g.beginPath(); rp(-FAR - q.s, -q.s, w + 2 * q.s, h + 2 * q.s, rad + q.s); g.fill(); g.restore(); });
+  g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); rp(0, 0, w, h, rad); g.fill(); g.restore();
+  g.save(); g.beginPath(); rp(0, 0, w, h, rad); g.clip();
+  inner.slice().reverse().forEach(q => { g.save(); g.shadowColor = q.col; g.shadowBlur = q.b * K; g.shadowOffsetX = (q.x + FAR) * K; g.shadowOffsetY = q.y * K; g.fillStyle = '#000'; g.beginPath(); g.rect(-FAR - 40, -40, w + 80, h + 80); rp(q.s - FAR, q.s, w - 2 * q.s, h - 2 * q.s, rad - q.s); g.fill('evenodd'); g.restore(); });
+  g.restore();
+  return {url:c.toDataURL('image/png'), m, w:w + 2 * m, h:h + 2 * m};
+}
 /* primary capture: Safari's own renderer via SVG foreignObject (same fonts, tails and spacing as on screen) */
 async function viaForeign(ph, H0, k) {
   try {
@@ -643,10 +699,25 @@ async function viaForeign(ph, H0, k) {
     const lf = ph.querySelector('.batt .fill'), cf = cl.querySelector('.batt .fill'), cb = cl.querySelector('.batt');
     if (lf && cf && cb) { const w = lf.style.width; cb.style.background = 'linear-gradient(90deg,' + getComputedStyle(lf).backgroundColor + ' ' + w + ',rgba(120,120,128,.55) ' + w + ')'; cf.style.display = 'none'; }
     const css = [...document.querySelectorAll('style')].map(t => t.textContent).join('\n');
-    const nmEl = ph.querySelector('.nm'), gm = nmEl && getComputedStyle(nmEl).backgroundColor.match(/[\d.]+/g);
-    const fix = gm ? '.nm.glass{background:linear-gradient(rgba(255,255,255,var(--spec,.3)),rgba(255,255,255,0) 60%),rgba(' + gm[0] + ',' + gm[1] + ',' + gm[2] + ',.97)!important}' : '';
+    const lgs = [...ph.querySelectorAll('.glass')], cgs = [...cl.querySelectorAll('.glass')];
+    lgs.forEach((el, i) => {
+      const o = glassOverlay(el), t = cgs[i]; if (!o || !t) return;
+      if (getComputedStyle(el).position === 'static') t.style.position = 'relative';
+      const im = document.createElement('img');
+      im.setAttribute('src', o.url);
+      im.setAttribute('style', 'position:absolute;left:' + (-o.m) + 'px;top:' + (-o.m) + 'px;width:' + o.w + 'px;height:' + o.h + 'px;max-width:none;pointer-events:none;margin:0');
+      t.insertBefore(im, t.firstChild);
+    });
+    const lm = ph.querySelector('#msgs'), cm = cl.querySelector('#msgs');
+    if (lm && cm) {
+      const mr = lm.getBoundingClientRect(), MW = Math.ceil(mr.width), MH = Math.ceil(mr.height);
+      const holes = [...ph.querySelectorAll('#nav .glass, #comp .glass')].map(e => { const r = e.getBoundingClientRect(); return rrS(r.left - mr.left - .5, r.top - mr.top - .5, r.width + 1, r.height + 1, radOf(e, r.width, r.height) + .5); }).join('');
+      const mk = '<svg xmlns="http://www.w3.org/2000/svg" width="' + MW + '" height="' + MH + '"><path fill-rule="evenodd" d="M0 0H' + MW + 'V' + MH + 'H0Z' + holes + '"/></svg>';
+      const u = "url('data:image/svg+xml," + encodeURIComponent(mk) + "')";
+      cm.setAttribute('style', (cm.getAttribute('style') || '') + ';-webkit-mask-image:' + u + ';mask-image:' + u + ';-webkit-mask-size:' + MW + 'px ' + MH + 'px;mask-size:' + MW + 'px ' + MH + 'px;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat');
+    }
     const W = Math.round(393 * k), Hh = Math.round(H0 * k);
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Hh + '"><foreignObject x="0" y="0" width="' + W + '" height="' + Hh + '"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:393px;height:' + H0 + 'px;overflow:hidden;transform:scale(' + k + ');transform-origin:0 0"><style><![CDATA[' + css + fix + '\n.glass{box-shadow:none!important;border:.5px solid var(--gl,rgba(0,0,0,.13))!important}]]></style>' + new XMLSerializer().serializeToString(cl) + '</div></foreignObject></svg>';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + Hh + '"><foreignObject x="0" y="0" width="' + W + '" height="' + Hh + '"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:393px;height:' + H0 + 'px;overflow:hidden;transform:scale(' + k + ');transform-origin:0 0"><style><![CDATA[' + css + '\n.glass{box-shadow:none!important}]]></style>' + new XMLSerializer().serializeToString(cl) + '</div></foreignObject></svg>';
     const im = new Image();
     await new Promise((res, rej) => { im.onload = res; im.onerror = rej; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
     const c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
@@ -1161,7 +1232,7 @@ idbGet().then(s => {
   if (!s || ui.screen !== 'list') return;
   const o = JSON.parse(s);
   if ((o.savedAt || 0) > (store.savedAt || 0)) {
-    Object.assign(G, o.sys || {}); store.chats = o.chats || {}; store.order = o.order || []; store.cur = o.cur || null; store.savedAt = o.savedAt;
+    Object.assign(G, o.sys || {}); store.chats = o.chats || {}; store.order = o.order || []; store.cur = o.cur || null; store.savedAt = o.savedAt; if (o.shared) { store.shared = o.shared; Object.values(store.chats).forEach(c => Object.assign(c, o.shared)); }
     Object.values(store.chats).forEach(c => { if (c.meName === 'guy' || c.meName === 'saya') c.meName = 'Me'; });
     renderAll();
   }
