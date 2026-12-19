@@ -682,15 +682,21 @@ async function capture(full) {
   cv.toBlob(async b => {
     if (!b) { toast('image is too large'); return; }
     const name = 'chatter-' + Date.now() + '.png', file = new File([b], name, {type:'image/png'});
-    try {
-      if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file]}); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    const url = URL.createObjectURL(b), close = () => { ov.remove(); URL.revokeObjectURL(url); };
+    const url = URL.createObjectURL(b);
+    const close = () => { ov.remove(); URL.revokeObjectURL(url); setShot(false); };
+    const save = async () => {
+      try { if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file]}); return; } }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+    };
+    const bk = H('button', {'aria-label':'back', onclick:close, style:'position:absolute;left:14px;top:calc(env(safe-area-inset-top,0px) + 12px);width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:flex;align-items:center;justify-content:center;z-index:2'});
+    bk.innerHTML = '<svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg>';
     const ov = H('div', {class:'crop', style:'overflow:auto;justify-content:flex-start'},
-      H('h3', {}, 'whole chat'),
+      bk,
+      H('h3', {}, full ? 'whole chat' : 'visible part'),
       H('img', {src:url, alt:'screenshot result', style:'max-width:min(393px,100%);border-radius:10px'}),
-      H('p', {}, 'long-press the image and choose Save to Photos, or tap the download button'),
-      H('div', {class:'cb'}, H('button', {onclick:close}, 'close'), H('button', {class:'ok', onclick:() => { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); }}, 'download')));
+      H('p', {}, 'tap save and choose Save Image, or long-press the image. use the back arrow to return to the chat'),
+      H('div', {class:'cb'}, H('button', {onclick:close}, 'back'), H('button', {class:'ok', onclick:save}, 'save')));
     document.body.append(ov);
   }, 'image/png');
 }
