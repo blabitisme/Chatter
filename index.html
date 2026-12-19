@@ -141,7 +141,7 @@ body.shot #exitShot{display:block}
 #comp{position:absolute;left:28px;right:27px;bottom:29px;height:42px;display:flex;align-items:center;gap:12px;z-index:4}
 #plusBtn{width:42px;height:42px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
 #field{flex:1;min-width:0;height:42px;border-radius:21px;display:flex;align-items:center;padding:0 6px 0 17px;position:relative}
-#inp{flex:1;min-width:0;max-height:26px;overflow:hidden;font-size:17px;line-height:22px;outline:none;color:var(--txt);white-space:pre;letter-spacing:-.2px}
+#inp{flex:1;min-width:0;max-height:calc(var(--lh) + 4px);overflow:hidden;font-size:var(--fs);line-height:var(--lh);outline:none;color:var(--txt);white-space:pre;letter-spacing:-.2px}
 #inp:empty::before{content:attr(data-ph);color:var(--ph)}
 #mic,#send{border:0;background:none;padding:0;width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--ph)}
 #send{display:none}
